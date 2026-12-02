@@ -4,11 +4,13 @@ import hashlib
 import json
 import platform
 import subprocess
+import numpy as np
 import sklearn
 import mlflow
 import mlflow.sklearn
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay
+
 
 # --------------------------------------------------
 # MLflow configuration
@@ -201,9 +203,9 @@ for name, classifier in models.items():
         confusion_matrix_path.parent.mkdir(parents=True, exist_ok=True)
 
         display = ConfusionMatrixDisplay(
-            confusion_matrix=metrics["Confusion Matrix"],
-            display_labels=["No (0)", "Yes (1)"],
-        )
+    confusion_matrix=np.array(metrics["Confusion Matrix"]),
+    display_labels=["No (0)", "Yes (1)"],
+)
 
         display.plot()
         plt.title(f"Validation Confusion Matrix - {name}")
@@ -324,11 +326,6 @@ print(f"\nSelected pipeline saved to: {model_path}")
 # --------------------------------------------------
 # Save model metadata
 # --------------------------------------------------
-
-# Calculate SHA256 hash of the original dataset
-dataset_hash = hashlib.sha256(
-    Path("data/raw/telco.csv").read_bytes()
-).hexdigest()
 
 # Get the selected model's row from the comparison results
 selected_row = results_df.iloc[0]
