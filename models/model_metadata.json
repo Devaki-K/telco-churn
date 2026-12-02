@@ -7131,7 +7131,7 @@
           194
         ]
       ],
-      "Fit Duration (seconds)": 0.1528116,
+      "Fit Duration (seconds)": 0.2222324,
       "Model Parameters": {
         "bootstrap": true,
         "ccp_alpha": 0.0,
@@ -7160,6 +7160,6 @@
     "python": "3.12.16",
     "pandas": "3.1.0",
     "scikit_learn": "1.9.1",
-    "git_commit": "1a8261877a42f57a2c9a68b8bcaa7b7fbbaa81e4"
+    "git_commit": "23f87776b03ca4c7f90dde7593a4609003affb45"
   }
 }

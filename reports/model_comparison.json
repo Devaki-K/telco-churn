@@ -16,7 +16,7 @@
         194
       ]
     ],
-    "Fit Duration (seconds)":0.1528116,
+    "Fit Duration (seconds)":0.2222324,
     "Model Parameters":{
       "bootstrap":true,
       "ccp_alpha":0.0,
@@ -56,7 +56,7 @@
         198
       ]
     ],
-    "Fit Duration (seconds)":0.0343021,
+    "Fit Duration (seconds)":0.030127,
     "Model Parameters":{
       "C":1.0,
       "class_weight":null,
@@ -91,7 +91,7 @@
         225
       ]
     ],
-    "Fit Duration (seconds)":0.0176728,
+    "Fit Duration (seconds)":0.0228233,
     "Model Parameters":{
       "ccp_alpha":0.0,
       "class_weight":null,
@@ -125,7 +125,7 @@
         0
       ]
     ],
-    "Fit Duration (seconds)":0.0187632,
+    "Fit Duration (seconds)":0.0197857,
     "Model Parameters":{
       "constant":null,
       "random_state":null,

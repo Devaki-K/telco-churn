@@ -315,6 +315,7 @@ Path("models").mkdir(parents=True, exist_ok=True)
 model_path = "models/selected_pipeline.joblib"
 
 joblib.dump(best_pipeline, model_path)
+
 # Save predictions for reload consistency check
 reference_predictions = best_pipeline.predict(X_valid[:10])
 

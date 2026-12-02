@@ -302,3 +302,119 @@ The workflow includes checks for:
 - Model persistence, metadata and inference verification
 
 Future work may include threshold analysis, feature engineering and further model improvements using validation data.
+
+## 17. TP03: Experiment Tracking and Model Registry with MLflow
+
+TP03 extends the machine-learning workflow with experiment tracking, model comparison, model registration and reproducible model recovery using MLflow 3.x.
+
+### 17.1 MLflow Configuration
+
+The project uses a local MLflow tracking server with:
+
+- Backend store: SQLite (`mlflow.db`)
+- Artifact storage: `mlartifacts/`
+- Tracking URI: `http://127.0.0.1:5000`
+- Experiment name: `telco-churn-tp03`
+
+Start the MLflow server from the project root:
+
+```powershell
+uv run mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts
+```
+
+Open the MLflow UI at:
+
+`http://127.0.0.1:5000`
+
+Keep the server running in a separate terminal while executing the experiment scripts.
+
+### 17.2 Experiment Tracking
+
+Four candidate models are evaluated and logged as separate MLflow runs:
+
+- Majority Baseline
+- Logistic Regression
+- Decision Tree
+- Random Forest
+
+The experiment logs:
+
+- Model type and hyperparameters
+- Random seed and decision threshold
+- Validation metrics and fitting duration
+- Git commit hash and dataset SHA-256
+- Training and validation dataset inputs
+- Confusion matrix images
+- Provenance information
+
+Average Precision on the validation set is the primary model-selection metric.
+
+### 17.3 Validation Results
+
+| Model | Average Precision | Precision | Recall | F1 | Accuracy |
+|---|---:|---:|---:|---:|---:|
+| Random Forest | 0.657901 | 0.664384 | 0.518717 | 0.582583 | 0.802697 |
+| Logistic Regression | 0.647466 | 0.664430 | 0.529412 | 0.589286 | 0.804116 |
+| Decision Tree | 0.603324 | 0.630252 | 0.601604 | 0.615595 | 0.800568 |
+| Majority Baseline | 0.265436 | 0.000000 | 0.000000 | 0.000000 | 0.734564 |
+
+Random Forest is selected because it achieved the highest validation Average Precision.
+
+### 17.4 Model Registration
+
+The selected Random Forest pipeline is registered in the MLflow Model Registry under the name `telco-churn`.
+
+- Registered model: `telco-churn`
+- Model version: `1`
+- Alias: `candidate`
+
+The alias provides a stable reference for loading the selected model:
+
+```python
+model = mlflow.pyfunc.load_model("models:/telco-churn@candidate")
+```
+
+### 17.5 Model Recovery Verification
+
+A separate Python process loads the registered model using the `candidate` alias and compares its predictions with the predictions saved from the original fitted pipeline.
+
+All 10 validation predictions matched.
+
+The MLflow server was then stopped and restarted using the same SQLite backend and artifact directory. The registered model was loaded again, and all 10 predictions still matched.
+
+This verifies model recovery and persistence across server restarts.
+
+### 17.6 Reproducing TP03
+
+From the project root:
+
+1. Start the MLflow tracking server using the command in Section 17.1.
+2. Run the experiment comparison:
+
+```powershell
+uv run python scripts/compare_models.py
+```
+
+3. Register the selected pipeline:
+
+```powershell
+uv run python scripts/register_model.py
+```
+
+4. Verify the registered model in a fresh process:
+
+```powershell
+uv run python scripts/test_registered_model.py
+```
+
+### 17.7 TP03 Outputs
+
+- `mlflow.db` — local MLflow tracking database (not committed).
+- `mlartifacts/` — MLflow artifacts (not committed).
+- `scripts/register_model.py` — registers the selected pipeline.
+- `scripts/test_registered_model.py` — verifies model recovery.
+- `reports/model_comparison.csv` and `reports/model_comparison.json` — candidate comparison results.
+- `reports/tp03_summary.md` — experiment summary and evidence.
+- `reports/reload_reference.txt` — reference predictions for recovery verification.
+
+The local tracking database and artifact directory are excluded from Git. The scripts and reports provide the reproducible workflow and recorded results.
