@@ -21,6 +21,7 @@ dependencies = [
     "pytest",
     "python-dotenv",
     "ruff",
+    "scikit-learn>=1.9.1",
 ]
 requires-python = "~=3.12.0"
 
@@ -36,9 +37,3 @@ extend-select = ["I"]  # Add import sorting
 [tool.ruff.lint.isort]
 known-first-party = ["telco-churn"]
 force-sort-within-sections = true
-
-[tool.uv.workspace]
-members = [
-    "telco-churn",
-]
-

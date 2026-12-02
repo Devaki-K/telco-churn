@@ -1,0 +1,347 @@
+import pandas as pd
+import joblib
+import hashlib
+import json
+import platform
+import subprocess
+import sklearn
+
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from pathlib import Path
+from telco_churn.splitting import create_splits
+from telco_churn.training import train_pipeline, evaluate_pipeline
+
+from telco_churn.data import load_data, FEATURES
+from telco_churn.pipeline import build_pipeline
+
+# --------------------------------------------------
+# 1. Load dataset
+# --------------------------------------------------
+
+df = load_data("data/raw/telco.csv")
+
+# --------------------------------------------------
+# 2. Create reproducible train/validation/test split
+# --------------------------------------------------
+
+SEED = 42
+
+train_df, valid_df, test_df = create_splits(df, seed=SEED)
+
+print("Dataset loaded successfully!")
+print("Training rows:", len(train_df))
+print("Validation rows:", len(valid_df))
+print("Test rows:", len(test_df))
+
+# --------------------------------------------------
+# 3. Prepare features and target labels
+# --------------------------------------------------
+
+X_train = train_df[FEATURES]
+X_valid = valid_df[FEATURES]
+
+y_train = train_df["Churn"].map({"No": 0, "Yes": 1})
+y_valid = valid_df["Churn"].map({"No": 0, "Yes": 1})
+
+print("\nFeature preparation complete!")
+print("Training feature shape:", X_train.shape)
+print("Validation feature shape:", X_valid.shape)
+
+print("\nTraining target distribution:")
+print(y_train.value_counts())
+
+# --------------------------------------------------
+# 4. Define candidate classifiers
+# --------------------------------------------------
+
+models = {
+    "Majority Baseline": DummyClassifier(strategy="most_frequent"),
+
+    "Logistic Regression": LogisticRegression(max_iter=1000),
+
+    "Decision Tree": DecisionTreeClassifier(
+        max_depth=5,
+        random_state=SEED,
+    ),
+
+    "Random Forest": RandomForestClassifier(
+        n_estimators=100,
+        max_depth=10,
+        random_state=SEED,
+        n_jobs=-1,
+    ),
+}
+
+print("\nModels defined:")
+for name, model in models.items():
+    print("-", name)
+
+    # --------------------------------------------------
+# 5. Train and evaluate all models
+# --------------------------------------------------
+
+fitted_models = {}
+results = []
+
+for name, classifier in models.items():
+
+    print(f"\nTraining: {name}")
+
+    # Train the model
+    fitted_pipeline, fit_duration = train_pipeline(
+        X_train,
+        y_train,
+        classifier
+    )
+    fitted_models[name] = fitted_pipeline
+
+    # Evaluate the model
+    metrics = evaluate_pipeline(
+        fitted_pipeline,
+        X_valid,
+        y_valid
+    )
+
+    # Store results
+    results.append({
+        "Model": name,
+        **metrics,
+        "Fit Duration (seconds)": fit_duration,
+        "Model Parameters": classifier.get_params(),
+    })
+
+    # Display results
+    for metric, value in metrics.items():
+        print(f"{metric}: {value}")
+
+    print(f"Fit duration: {fit_duration:.4f} seconds")
+
+
+
+    # --------------------------------------------------
+# 6. Create and save comparison report
+# --------------------------------------------------
+
+results_df = pd.DataFrame(results)
+
+# Sort models by our primary metric
+results_df = results_df.sort_values(
+    by="Average Precision",
+    ascending=False,
+).reset_index(drop=True)
+
+# Select the model with the highest validation Average Precision
+best_model_name = results_df.iloc[0]["Model"]
+
+# Retrieve its fitted pipeline
+best_pipeline = fitted_models[best_model_name]
+
+print("\nSelected Model:", best_model_name)
+print(
+    "Validation Average Precision:",
+    results_df.iloc[0]["Average Precision"]
+)
+
+
+# Create reports folder if it doesn't exist
+Path("reports").mkdir(parents=True, exist_ok=True)
+
+# Save results in CSV and JSON formats
+results_df.to_csv(
+    "reports/model_comparison.csv",
+    index=False,
+)
+
+results_df.to_json(
+    "reports/model_comparison.json",
+    orient="records",
+    indent=2,
+)
+
+print("\nFinal Model Comparison:")
+print(
+    results_df[
+        [
+            "Model",
+            "Average Precision",
+            "Precision",
+            "Recall",
+            "F1",
+            "Accuracy",
+            "Fit Duration (seconds)",
+        ]
+    ].to_string(index=False)
+)
+
+print("\nReports saved successfully!")
+# Create models folder if it doesn't exist
+Path("models").mkdir(parents=True, exist_ok=True)
+
+# Save the complete fitted pipeline
+model_path = "models/selected_pipeline.joblib"
+
+joblib.dump(best_pipeline, model_path)
+# Save predictions for reload consistency check
+reference_predictions = best_pipeline.predict(X_valid[:10])
+
+Path("reports/reload_reference.txt").write_text(
+    "\n".join(map(str, reference_predictions))
+)
+
+print(f"\nSelected pipeline saved to: {model_path}")
+# --------------------------------------------------
+# Save model metadata
+# --------------------------------------------------
+
+# Calculate SHA256 hash of the original dataset
+dataset_hash = hashlib.sha256(
+    Path("data/raw/telco.csv").read_bytes()
+).hexdigest()
+
+# Get the selected model's row from the comparison results
+selected_row = results_df.iloc[0]
+
+# Get the current Git commit, if available
+try:
+    git_commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"],
+        text=True,
+        stderr=subprocess.DEVNULL,
+    ).strip()
+except (subprocess.CalledProcessError, FileNotFoundError):
+    git_commit = "Not available"
+
+metadata = {
+    "dataset": {
+        "path": "data/raw/telco.csv",
+        "sha256": dataset_hash,
+        "rows": len(df),
+    },
+
+    "split": {
+        "random_seed": SEED,
+        "allocation": {
+            "train": len(train_df),
+            "validation": len(valid_df),
+            "test": len(test_df),
+        },
+        "customer_ids": {
+            "train": train_df["customerID"].tolist(),
+            "validation": valid_df["customerID"].tolist(),
+            "test": test_df["customerID"].tolist(),
+        },
+    },
+
+    "features": {
+        "numeric": ["tenure", "MonthlyCharges", "TotalCharges"],
+        "categorical": [
+            "Contract",
+            "InternetService",
+            "PaymentMethod",
+        ],
+        "excluded": ["customerID", "Churn"],
+    },
+
+    "preprocessing": {
+        "numeric_imputation": "median",
+        "numeric_scaling": "StandardScaler",
+        "categorical_imputation": "most_frequent",
+        "categorical_encoding": "OneHotEncoder",
+        "unknown_categories": "ignore",
+    },
+
+    "model": {
+        "name": selected_row["Model"],
+        "parameters": best_pipeline.named_steps[
+            "classifier"
+        ].get_params(),
+    },
+
+    "validation": {
+        "positive_class": 1,
+        "positive_class_label": "Yes",
+        "decision_threshold": 0.5,
+        "metrics": json.loads(selected_row.to_json()),
+        "selection_metric": "Average Precision",
+    },
+
+    "environment": {
+        "python": platform.python_version(),
+        "pandas": pd.__version__,
+        "scikit_learn": sklearn.__version__,
+        "git_commit": git_commit,
+    },
+}
+
+# Write metadata to JSON
+metadata_path = Path("models/model_metadata.json")
+
+metadata_path.write_text(
+    json.dumps(metadata, indent=2, default=str)
+)
+
+print(f"Model metadata saved to: {metadata_path}")
+
+# Inspect the fitted numeric imputer
+preprocessor = best_pipeline.named_steps["preprocessor"]
+
+numeric_pipeline = preprocessor.named_transformers_["num"]
+
+imputer = numeric_pipeline.named_steps["imputer"]
+
+print("\nImputer statistics (learned from training data):")
+print(imputer.statistics_)
+print("\nActual medians from training data:")
+print(X_train[["tenure", "MonthlyCharges", "TotalCharges"]].median())
+
+# Inspect the fitted numeric scaler
+scaler = numeric_pipeline.named_steps["scaler"]
+
+print("\nScaler means (learned from training data):")
+print(scaler.mean_)
+
+# Calculate training means after median imputation
+X_train_numeric = X_train[
+    ["tenure", "MonthlyCharges", "TotalCharges"]
+].copy()
+
+X_train_imputed = pd.DataFrame(
+    imputer.transform(X_train_numeric),
+    columns=["tenure", "MonthlyCharges", "TotalCharges"],
+)
+
+print("\nTraining means after imputation:")
+print(X_train_imputed.mean())
+
+# --------------------------------------------------
+# Final evaluation on the reserved test set
+# --------------------------------------------------
+
+# Prepare test features and target
+X_test = test_df[FEATURES]
+
+y_test = test_df["Churn"].map({
+    "No": 0,
+    "Yes": 1,
+})
+
+# Evaluate the already-fitted selected pipeline
+test_metrics = evaluate_pipeline(
+    best_pipeline,
+    X_test,
+    y_test,
+)
+
+print("\nFinal Test Set Evaluation:")
+for metric, value in test_metrics.items():
+    print(f"{metric}: {value}")
+
+# Save final test results separately
+Path("reports/final_test_metrics.json").write_text(
+    json.dumps(test_metrics, indent=2)
+)
+
+print("\nFinal test metrics saved successfully!")

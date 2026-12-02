@@ -1,0 +1,135 @@
+[
+  {
+    "Model":"Random Forest",
+    "Average Precision":0.6579005634,
+    "Precision":0.6643835616,
+    "Recall":0.5187165775,
+    "F1":0.5825825826,
+    "Accuracy":0.8026969482,
+    "Confusion Matrix":[
+      [
+        937,
+        98
+      ],
+      [
+        180,
+        194
+      ]
+    ],
+    "Fit Duration (seconds)":0.1528116,
+    "Model Parameters":{
+      "bootstrap":true,
+      "ccp_alpha":0.0,
+      "class_weight":null,
+      "criterion":"gini",
+      "max_depth":10,
+      "max_features":"sqrt",
+      "max_leaf_nodes":null,
+      "max_samples":null,
+      "min_impurity_decrease":0.0,
+      "min_samples_leaf":1,
+      "min_samples_split":2,
+      "min_weight_fraction_leaf":0.0,
+      "monotonic_cst":null,
+      "n_estimators":100,
+      "n_jobs":-1,
+      "oob_score":false,
+      "random_state":42,
+      "verbose":0,
+      "warm_start":false
+    }
+  },
+  {
+    "Model":"Logistic Regression",
+    "Average Precision":0.6474664703,
+    "Precision":0.6644295302,
+    "Recall":0.5294117647,
+    "F1":0.5892857143,
+    "Accuracy":0.8041163946,
+    "Confusion Matrix":[
+      [
+        935,
+        100
+      ],
+      [
+        176,
+        198
+      ]
+    ],
+    "Fit Duration (seconds)":0.0343021,
+    "Model Parameters":{
+      "C":1.0,
+      "class_weight":null,
+      "dual":false,
+      "fit_intercept":true,
+      "intercept_scaling":1,
+      "l1_ratio":0.0,
+      "max_iter":1000,
+      "n_jobs":null,
+      "penalty":"deprecated",
+      "random_state":null,
+      "solver":"lbfgs",
+      "tol":0.0001,
+      "verbose":0,
+      "warm_start":false
+    }
+  },
+  {
+    "Model":"Decision Tree",
+    "Average Precision":0.6033239844,
+    "Precision":0.6302521008,
+    "Recall":0.6016042781,
+    "F1":0.6155950752,
+    "Accuracy":0.8005677786,
+    "Confusion Matrix":[
+      [
+        903,
+        132
+      ],
+      [
+        149,
+        225
+      ]
+    ],
+    "Fit Duration (seconds)":0.0176728,
+    "Model Parameters":{
+      "ccp_alpha":0.0,
+      "class_weight":null,
+      "criterion":"gini",
+      "max_depth":5,
+      "max_features":null,
+      "max_leaf_nodes":null,
+      "min_impurity_decrease":0.0,
+      "min_samples_leaf":1,
+      "min_samples_split":2,
+      "min_weight_fraction_leaf":0.0,
+      "monotonic_cst":null,
+      "random_state":42,
+      "splitter":"best"
+    }
+  },
+  {
+    "Model":"Majority Baseline",
+    "Average Precision":0.2654364798,
+    "Precision":0.0,
+    "Recall":0.0,
+    "F1":0.0,
+    "Accuracy":0.7345635202,
+    "Confusion Matrix":[
+      [
+        1035,
+        0
+      ],
+      [
+        374,
+        0
+      ]
+    ],
+    "Fit Duration (seconds)":0.0187632,
+    "Model Parameters":{
+      "constant":null,
+      "random_state":null,
+      "strategy":"most_frequent"
+    }
+  }
+]

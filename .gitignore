@@ -1,4 +1,4 @@
-# Data
+# Raw and local datasets (do not commit data)
 /data/
 
 # Mac OS-specific storage files
@@ -144,9 +144,12 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
-# Environments
+# Environments and secrets
 .env
-.venv
+.env.*
+!.env.example
+.venv/
+.venv*/
 env/
 venv/
 ENV/
